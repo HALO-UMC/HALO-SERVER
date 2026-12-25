@@ -9,28 +9,21 @@ resource "random_password" "db_admin" {
   override_special = "-_+"
 }
 
-# HeatWave MySQL Always Free (홈 리전에 1개, 스토리지 50GB + 백업 50GB)
+# HeatWave MySQL Always Free (홈 리전에 1개, 스토리지 50GB, 최신 버전 고정)
 resource "oci_mysql_mysql_db_system" "main" {
   compartment_id      = local.compartment_id
   availability_domain = data.oci_identity_availability_domains.ads.availability_domains[0].name
   display_name        = "halo-db"
+  # Always Free는 최신 버전만 허용 (버전·백업 정책 지정 시 생성 거부)
   shape_name          = "MySQL.Free"
   subnet_id           = oci_core_subnet.private.id
   hostname_label      = "db"
-
-  # null이면 OCI 기본 버전, 기존 RDS와 맞추려면 8.4.x로 지정
-  mysql_version = var.mysql_version
 
   admin_username = var.db_admin_username
   admin_password = random_password.db_admin.result
 
   data_storage_size_in_gb = 50
   is_highly_available     = false
-
-  backup_policy {
-    is_enabled        = true
-    retention_in_days = 7
-  }
 
   deletion_policy {
     is_delete_protected = true
